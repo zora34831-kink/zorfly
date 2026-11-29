@@ -18,3 +18,7 @@ gradle :app:assembleDebug
 ```
 
 The **ZORFLY Android APK** GitHub Actions workflow builds the debug APK on pushes to `main` and uploads it as the `ZORFLY-APK` artifact.
+
+## Dynamic Island
+- Animated in-app mini player with track title, artist, play/pause and next controls.
+- Android MediaSession integration provides the system media notification and lock-screen controls; whether it appears in a device-specific built-in Dynamic Island depends on the phone OS.
