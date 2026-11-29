@@ -411,10 +411,10 @@ private fun LyricsScreen(lyrics: String, onLyricsChange: (String) -> Unit, posit
 @Composable
 private fun IconStyleScreen(selected: String, onSelect: (String) -> Unit) {
     val monoColors = listOf(
-        Triple("Mono • Putih", Color(0xFFF4F4F5), 0xFFF4F4F5),
-        Triple("Mono • Biru", Color(0xFF4DA3FF), 0xFF4DA3FF),
-        Triple("Mono • Ungu", Color(0xFFB58CFF), 0xFFB58CFF),
-        Triple("Mono • Merah", Color(0xFFFF5C70), 0xFFFF5C70)
+        "Mono • Putih" to Color(0xFFF4F4F5),
+        "Mono • Biru" to Color(0xFF4DA3FF),
+        "Mono • Ungu" to Color(0xFFB58CFF),
+        "Mono • Merah" to Color(0xFFFF5C70)
     )
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("App Icon", fontSize = 24.sp, fontWeight = FontWeight.Bold)
@@ -432,7 +432,7 @@ private fun IconStyleScreen(selected: String, onSelect: (String) -> Unit) {
             }
         }
         Text("MONO • PILIH WARNA", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFFBFC5D4))
-        monoColors.forEach { (name, swatch, _) ->
+        monoColors.forEach { (name, swatch) ->
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF1C2332))
                 .clickable { onSelect(name) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF101116)),
