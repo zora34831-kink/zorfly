@@ -165,7 +165,7 @@ private fun ZorflyApp(
             val player = controller
             if (player != null && player.isPlaying && lyricsText.isNotBlank()) {
                 val timedLine = lyricsText.lineSequence().mapNotNull { line ->
-                    val match = Regex("""\\[(\\d{2}):(\\d{2})(?:\\.(\\d{1,3}))?]""").find(line)
+                    val match = Regex("""\[(\d{2}):(\d{2})(?:\.(\d{1,3}))?]""").find(line)
                     match?.let {
                         val fraction = it.groupValues[3].padEnd(3, '0').ifBlank { "000" }.toLong()
                         val time = it.groupValues[1].toLong() * 60_000 + it.groupValues[2].toLong() * 1_000 + fraction
