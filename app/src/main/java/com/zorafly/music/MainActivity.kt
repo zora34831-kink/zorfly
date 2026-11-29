@@ -192,7 +192,7 @@ private fun ZorflyApp(
                 val item = player.currentMediaItem
                 val index = player.currentMediaItemIndex
                 if (!timedLine.isNullOrBlank() && item != null && item.mediaMetadata.subtitle?.toString() != timedLine) {
-                    val metadata = item.mediaMetadata.buildUpon().setSubtitle(timedLine).build()
+                    val metadata = item.mediaMetadata.buildUpon().setSubtitle(timedLine).setAlbumTitle(timedLine).build()
                     player.replaceMediaItem(index, item.buildUpon().setMediaMetadata(metadata).build())
                 }
             }
@@ -404,7 +404,7 @@ private fun OnlineMusicScreen(onPlay: (OnlineTrack) -> Unit) {
         if (loading) {
             LinearProgressIndicator(
                 Modifier.fillMaxWidth().padding(top = 10.dp).clip(CircleShape),
-                color = Color(0xFF9B8CFF), trackColor = Color(0x332FFFFFF)
+                color = Color(0xFF9B8CFF), trackColor = Color(0x33FFFFFF)
             )
         }
         if (error.isNotBlank()) Text(error, color = Color(0xFFFF9A9A), fontSize = 12.sp, modifier = Modifier.padding(top = 9.dp))
