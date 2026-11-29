@@ -30,7 +30,7 @@ function normalize(track) {
     isrc: clean(track.isrc || "").toUpperCase(),
     source: track.source || "unknown",
     streamUrl: track.streamUrl || track.previewUrl || "",
-    streamType: track.streamType || (track.previewUrl ? "preview" : "stream"),
+    streamType: track.streamType || (track.previewUrl ? "preview" : (track.streamUrl ? "stream" : "metadata")),
     externalUrl: track.externalUrl || track.trackViewUrl || "",
     explicit: Boolean(track.explicit)
   };
