@@ -37,7 +37,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 
-private data class Track(val title: String, val artist: String, val uri: Uri)
+internal data class Track(val title: String, val artist: String, val uri: Uri, val albumArt: Uri?)
 
 class MainActivity : ComponentActivity() {
     private var controller by mutableStateOf<MediaController?>(null)
@@ -86,15 +86,18 @@ class MainActivity : ComponentActivity() {
     private fun loadLocalTracks() {
         val result = mutableListOf<Track>()
         val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
-        val projection = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST)
+        val projection = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.ALBUM_ID)
         contentResolver.query(collection, projection, "${MediaStore.Audio.Media.IS_MUSIC} != 0", null, "${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC")?.use { cursor ->
             val idCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
             val titleCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
             val artistCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
+            val albumCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(idCol)
                 val uri = Uri.withAppendedPath(collection, id.toString())
-                result += Track(cursor.getString(titleCol) ?: "Unknown title", cursor.getString(artistCol) ?: "Unknown artist", uri)
+                val albumId = cursor.getLong(albumCol)
+                val art = Uri.parse("content://media/external/audio/albumart/$albumId")
+                result += Track(cursor.getString(titleCol) ?: "Unknown title", cursor.getString(artistCol) ?: "Unknown artist", uri, art)
             }
         }
         tracks = result
@@ -151,7 +154,7 @@ private fun ZorflyApp(
     )) {
         Scaffold(containerColor = bg, bottomBar = {
             NavigationBar(containerColor = Color(0xE6191F2D)) {
-                listOf("Library" to Icons.Default.LibraryMusic, "Online" to Icons.Default.Wifi, "Player" to Icons.Default.GraphicEq).forEach { (name, icon) ->
+                listOf("Library" to Icons.Default.LibraryMusic, "Online" to Icons.Default.Wifi, "Player" to Icons.Default.GraphicEq, "Poster" to Icons.Default.Image).forEach { (name, icon) ->
                     NavigationBarItem(selected = tab == name, onClick = { tab = name }, icon = { Icon(icon, null) }, label = { Text(name) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = accent, indicatorColor = Color(0x443E365C), selectedTextColor = accent, unselectedTextColor = Color.LightGray))
                 }
             }
@@ -196,6 +199,9 @@ private fun ZorflyApp(
                                 }
                             }
                         }
+                    }
+                    "Poster" -> {
+                        PosterMakerScreen(tracks = tracks, onBack = { tab = "Library" })
                     }
                     "Online" -> {
                         Text("Play online", fontSize = 25.sp, fontWeight = FontWeight.Bold)
