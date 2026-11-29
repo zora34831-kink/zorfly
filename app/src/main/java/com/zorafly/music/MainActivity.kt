@@ -28,6 +28,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.platform.LocalContext
+import android.content.ComponentName
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -143,6 +146,9 @@ private fun ZorflyApp(
     var currentTitle by remember { mutableStateOf("Choose your sound") }
     var currentArtist by remember { mutableStateOf("Your music, your mood") }
     var isPlaying by remember { mutableStateOf(false) }
+    var lyricsText by remember { mutableStateOf("") }
+    var iconChoice by remember { mutableStateOf("Aurora") }
+    val context = LocalContext.current
 
     LaunchedEffect(controller) {
         while (true) {
@@ -161,7 +167,7 @@ private fun ZorflyApp(
     )) {
         Scaffold(containerColor = bg, bottomBar = {
             NavigationBar(containerColor = Color(0xE6191F2D)) {
-                listOf("Library" to Icons.Default.LibraryMusic, "Online" to Icons.Default.Wifi, "Player" to Icons.Default.GraphicEq, "Poster" to Icons.Default.Image).forEach { (name, icon) ->
+                listOf("Library" to Icons.Default.LibraryMusic, "Online" to Icons.Default.Wifi, "Player" to Icons.Default.GraphicEq, "Poster" to Icons.Default.Image, "Lyrics" to Icons.Default.Lyrics, "Style" to Icons.Default.Palette).forEach { (name, icon) ->
                     NavigationBarItem(selected = tab == name, onClick = { tab = name }, icon = { Icon(icon, null) }, label = { Text(name) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = accent, indicatorColor = Color(0x443E365C), selectedTextColor = accent, unselectedTextColor = Color.LightGray))
                 }
             }
