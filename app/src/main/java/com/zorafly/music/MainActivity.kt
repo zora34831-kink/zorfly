@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -144,9 +145,9 @@ private fun ZorflyApp(
     var currentTitle by remember { mutableStateOf("Choose your sound") }
     var currentArtist by remember { mutableStateOf("Your music, your mood") }
     var isPlaying by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     var lyricsText by remember { mutableStateOf(context.getSharedPreferences("zorfly_settings", 0).getString("lyrics_lrc", "") ?: "") }
     var iconChoice by remember { mutableStateOf(context.getSharedPreferences("zorfly_settings", 0).getString("launcher_icon", "Default") ?: "Default") }
-    val context = LocalContext.current
 
     LaunchedEffect(controller) {
         while (true) {
@@ -263,16 +264,12 @@ private fun ZorflyApp(
                         })
                     }
                     "Online" -> {
-                        Text("Play online", fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                        Text("Add a direct audio stream URL you have permission to play.", color = Color.LightGray, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp, bottom = 20.dp))
-                        OutlinedTextField(value = streamTitle, onValueChange = { streamTitle = it }, label = { Text("Track name") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), singleLine = true)
-                        Spacer(Modifier.height(10.dp))
-                        OutlinedTextField(value = url, onValueChange = { url = it }, label = { Text("Audio URL (https://...)") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), minLines = 2)
-                        Button(onClick = { if (url.startsWith("https://") || url.startsWith("http://")) { onPlayUrl(url.trim(), streamTitle); tab = "Player" } }, modifier = Modifier.fillMaxWidth().padding(top = 14.dp), shape = RoundedCornerShape(16.dp), enabled = url.startsWith("https://") || url.startsWith("http://")) {
-                            Icon(Icons.Default.PlayArrow, null); Text("  Play stream")
-                        }
-                        Spacer(Modifier.height(16.dp))
-                        Text("Online playback depends on the stream URL being reachable and compatible.", color = Color.LightGray, fontSize = 12.sp)
+                        OnlineMusicScreen(
+                            onPlay = { track ->
+                                onPlayUrl(track.streamUrl, track.title)
+                                tab = "Player"
+                            }
+                        )
                     }
                     else -> {
                         Text("Now playing", fontSize = 25.sp, fontWeight = FontWeight.Bold)
@@ -294,6 +291,100 @@ private fun ZorflyApp(
                         Spacer(Modifier.height(28.dp))
                     }
                 }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun OnlineMusicScreen(onPlay: (OnlineTrack) -> Unit) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("zorfly_settings", 0) }
+    var apiBase by remember { mutableStateOf(prefs.getString("music_api_url", "") ?: "") }
+    var query by remember { mutableStateOf("") }
+    var results by remember { mutableStateOf<List<OnlineTrack>>(emptyList()) }
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+
+    fun loadTrending() {
+        if (!apiBase.startsWith("https://")) {
+            error = "Masukkan URL Cloudflare Worker HTTPS terlebih dahulu."
+            return
+        }
+        loading = true
+        error = ""
+        scope.launch {
+            try { results = MusicApi.trending(apiBase) }
+            catch (e: Exception) { error = e.message ?: "Gagal memuat trending." }
+            finally { loading = false }
+        }
+    }
+    Column(Modifier.fillMaxSize()) {
+        Text("Discover music", fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Text("Cari lagu dari katalog global yang tersedia dan chart trending.", color = Color.LightGray, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp, bottom = 12.dp))
+        OutlinedTextField(
+            value = apiBase,
+            onValueChange = { apiBase = it.trim(); prefs.edit().putString("music_api_url", apiBase).apply() },
+            label = { Text("URL ZORFLY Music API") },
+            placeholder = { Text("https://zorfly-music-api.username.workers.dev") },
+            singleLine = true, modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(9.dp))
+        OutlinedTextField(
+            value = query, onValueChange = { query = it },
+            label = { Text("Cari judul lagu atau artis") },
+            singleLine = true, modifier = Modifier.fillMaxWidth()
+        )
+        Row(Modifier.fillMaxWidth().padding(top = 9.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = {
+                    if (!apiBase.startsWith("https://")) { error = "Isi URL API HTTPS terlebih dahulu." }
+                    else if (query.trim().length < 2) { error = "Masukkan minimal 2 karakter." }
+                    else {
+                        loading = true; error = ""
+                        scope.launch {
+                            try { results = MusicApi.search(apiBase, query.trim()) }
+                            catch (e: Exception) { error = e.message ?: "Pencarian gagal." }
+                            finally { loading = false }
+                        }
+                    }
+                },
+                modifier = Modifier.weight(1f), enabled = !loading && query.trim().length >= 2
+            ) { Icon(Icons.Default.Search, null); Text(" Cari") }
+            OutlinedButton(onClick = { loadTrending() }, modifier = Modifier.weight(1f), enabled = !loading) {
+                Icon(Icons.Default.TrendingUp, null); Text(" Trending")
+            }
+        }
+        if (loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 10.dp))
+        if (error.isNotBlank()) Text(error, color = Color(0xFFFF9A9A), fontSize = 12.sp, modifier = Modifier.padding(top = 9.dp))
+        LazyColumn(
+            modifier = Modifier.weight(1f).padding(top = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(bottom = 18.dp)
+        ) {
+            itemsIndexed(results) { index, track ->
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                        .background(Color(0xAA1C2332)).padding(11.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF393452)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.MusicNote, null, tint = Color(0xFFB9A7FF))
+                    }
+                    Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                        Text(track.title, maxLines = 1, fontWeight = FontWeight.SemiBold)
+                        Text(track.artist, maxLines = 1, color = Color.LightGray, fontSize = 12.sp)
+                        Text("${track.source} • ${if (track.streamType == "preview") "Preview" else "Full stream"}", color = Color(0xFFB9A7FF), fontSize = 10.sp)
+                    }
+                    IconButton(onClick = { if (track.canPlay) onPlay(track) }, enabled = track.canPlay) {
+                        Icon(Icons.Default.PlayArrow, null, tint = if (track.canPlay) Color.White else Color.Gray)
+                    }
+                }
+            }
+            if (!loading && results.isEmpty() && error.isBlank()) {
+                item { Text("Cari lagu atau tekan Trending untuk melihat chart.", color = Color.LightGray, fontSize = 12.sp) }
             }
         }
     }
