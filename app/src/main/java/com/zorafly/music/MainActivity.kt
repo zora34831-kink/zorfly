@@ -149,7 +149,7 @@ private fun ZorflyApp(
     var isPlaying by remember { mutableStateOf(false) }
     val context = LocalContext.current
     var lyricsText by remember { mutableStateOf(context.getSharedPreferences("zorfly_settings", 0).getString("lyrics_lrc", "") ?: "") }
-    var iconChoice by remember { mutableStateOf(context.getSharedPreferences("zorfly_settings", 0).getString("launcher_icon", "Violet Pulse") ?: "Violet Pulse") }
+    var iconChoice by remember { mutableStateOf((context.getSharedPreferences("zorfly_settings", 0).getString("launcher_icon", "Violet Pulse") ?: "Violet Pulse").let { if (it == "Default") "Violet Pulse" else if (it == "Aurora") "Ocean Wave" else it }) }
 
     LaunchedEffect(controller) {
         while (true) {
