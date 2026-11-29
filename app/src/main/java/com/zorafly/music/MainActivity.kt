@@ -334,7 +334,8 @@ private fun ZorflyApp(
 
 @Composable
 private fun OnlineMusicScreen(onPlay: (OnlineTrack) -> Unit) {
-    var query by remember { mutableStateOf("") }    var results by remember { mutableStateOf<List<OnlineTrack>>(emptyList()) }
+    var query by remember { mutableStateOf("") }
+    var results by remember { mutableStateOf<List<OnlineTrack>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
