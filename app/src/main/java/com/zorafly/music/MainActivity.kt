@@ -32,6 +32,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -666,7 +667,7 @@ private fun IconStyleScreen(selected: String, onSelect: (String) -> Unit) {
         "Mono • Ungu" to Color(0xFFB58CFF),
         "Mono • Merah" to Color(0xFFFF5C70)
     )
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("App Icon", fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Text("Pilih salah satu dari empat logo warna ZORFLY.", color = Color.LightGray, fontSize = 12.sp)
         variants.forEach { (name, res, tint) ->
