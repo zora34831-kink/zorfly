@@ -82,10 +82,13 @@ class MainActivity : ComponentActivity() {
                     else permission.launch(if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE)
                 },
                 onPlay = { track -> playTrack(track) },
-                onPlayUrl = { url, title ->
-                    val item = MediaItem.Builder().setUri(url).setMediaMetadata(
-                        MediaMetadata.Builder().setTitle(title.ifBlank { "Online audio" }).setArtist("ZORFLY STREAM").build()
-                    ).build()
+                onPlayUrl = { url, title, artwork ->
+                    val metadata = MediaMetadata.Builder()
+                        .setTitle(title.ifBlank { "Online audio" })
+                        .setArtist("ZORFLY STREAM")
+                        .apply { if (artwork.isNotBlank()) setArtworkUri(Uri.parse(artwork)) }
+                        .build()
+                    val item = MediaItem.Builder().setUri(url).setMediaMetadata(metadata).build()
                     controller?.setMediaItem(item)
                     controller?.prepare()
                     controller?.play()
@@ -127,7 +130,8 @@ class MainActivity : ComponentActivity() {
 
     private fun playTrack(track: Track) {
         val item = MediaItem.Builder().setUri(track.uri).setMediaMetadata(
-            MediaMetadata.Builder().setTitle(track.title).setArtist(track.artist).build()
+            MediaMetadata.Builder().setTitle(track.title).setArtist(track.artist)
+                .apply { track.albumArt?.let { setArtworkUri(it) } }.build()
         ).build()
         controller?.setMediaItem(item)
         controller?.prepare()
@@ -147,7 +151,7 @@ private fun ZorflyApp(
     controller: MediaController?,
     onScan: () -> Unit,
     onPlay: (Track) -> Unit,
-    onPlayUrl: (String, String) -> Unit
+    onPlayUrl: (String, String, String) -> Unit
 ) {
     val bg = Color(0xFF080B12)
     val panel = Color(0xFF171D2B)
@@ -297,7 +301,7 @@ private fun ZorflyApp(
                     "Online" -> {
                         OnlineMusicScreen(
                             onPlay = { track ->
-                                onPlayUrl(track.streamUrl, track.title)
+                                onPlayUrl(track.streamUrl, track.title, track.artwork)
                                 tab = "Player"
                             }
                         )
@@ -332,7 +336,7 @@ private fun ZorflyApp(
 private fun OnlineMusicScreen(onPlay: (OnlineTrack) -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("zorfly_settings", 0) }
-    var apiBase by remember { mutableStateOf(prefs.getString("music_api_url", "") ?: "") }
+    var apiBase by remember { mutableStateOf(prefs.getString("music_api_url", "https://zorfly.zora24jb.workers.dev") ?: "https://zorfly.zora24jb.workers.dev") }
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<OnlineTrack>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
@@ -352,17 +356,26 @@ private fun OnlineMusicScreen(onPlay: (OnlineTrack) -> Unit) {
             finally { loading = false }
         }
     }
+    LaunchedEffect(apiBase) {
+        if (apiBase.startsWith("https://")) loadTrending()
+    }
     Column(Modifier.fillMaxSize()) {
-        Text("Discover music", fontSize = 25.sp, fontWeight = FontWeight.Bold)
-        Text("Cari lagu dari katalog global yang tersedia dan chart trending.", color = Color.LightGray, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp, bottom = 12.dp))
-        OutlinedTextField(
-            value = apiBase,
-            onValueChange = { apiBase = it.trim(); prefs.edit().putString("music_api_url", apiBase).apply() },
-            label = { Text("URL ZORFLY Music API") },
-            placeholder = { Text("https://zorfly-music-api.username.workers.dev") },
-            singleLine = true, modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(Modifier.height(9.dp))
+        Text("Discover", fontSize = 27.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp)
+        Text("Musik pilihan dari katalog global dan chart terbaru.", color = Color.LightGray, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                .background(Brush.linearGradient(listOf(Color(0x3328C7FA), Color(0x332B2450))))
+                .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(16.dp)).padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Default.CloudDone, null, tint = Color(0xFF8DDCFF), modifier = Modifier.size(20.dp))
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                Text("ZORFLY MUSIC", fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                Text("Free discovery API • Indonesia", fontSize = 10.sp, color = Color.LightGray)
+            }
+            Text("LIVE", color = Color(0xFF79E6B0), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(10.dp))
         OutlinedTextField(
             value = query, onValueChange = { query = it },
             label = { Text("Cari judul lagu atau artis") },
@@ -388,7 +401,12 @@ private fun OnlineMusicScreen(onPlay: (OnlineTrack) -> Unit) {
                 Icon(Icons.Default.TrendingUp, null); Text(" Trending")
             }
         }
-        if (loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 10.dp))
+        if (loading) {
+            LinearProgressIndicator(
+                Modifier.fillMaxWidth().padding(top = 10.dp).clip(CircleShape),
+                color = Color(0xFF9B8CFF), trackColor = Color(0x332FFFFFF)
+            )
+        }
         if (error.isNotBlank()) Text(error, color = Color(0xFFFF9A9A), fontSize = 12.sp, modifier = Modifier.padding(top = 9.dp))
         LazyColumn(
             modifier = Modifier.weight(1f).padding(top = 12.dp),
@@ -398,11 +416,12 @@ private fun OnlineMusicScreen(onPlay: (OnlineTrack) -> Unit) {
             itemsIndexed(results) { index, track ->
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                        .background(Color(0xAA1C2332)).padding(11.dp),
+                        .background(Brush.linearGradient(listOf(Color(0xCC20283A), Color(0xAA171D2B))))
+                    .border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(16.dp)).padding(11.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF393452)), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.MusicNote, null, tint = Color(0xFFB9A7FF))
+                        Icon(Icons.Default.Album, null, tint = Color(0xFFB9A7FF))
                     }
                     Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
                         Text(track.title, maxLines = 1, fontWeight = FontWeight.SemiBold)
@@ -602,13 +621,18 @@ private fun ZorflyLiquidNavigation(selected: String, onSelect: (String) -> Unit,
     }
     val bubbleOffset by animateDpAsState(
         targetValue = targetOffset,
-        animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
+        animationSpec = spring(dampingRatio = 0.68f, stiffness = 285f),
         label = "liquid-nav-position"
     )
     val bubbleScale by animateFloatAsState(
-        targetValue = if (dragging) 1.08f else 1f,
-        animationSpec = spring(dampingRatio = 0.48f, stiffness = 360f),
+        targetValue = if (dragging) 1.14f else 1f,
+        animationSpec = spring(dampingRatio = 0.42f, stiffness = 300f),
         label = "liquid-nav-stretch"
+    )
+    val bubbleHeight by animateDpAsState(
+        targetValue = if (dragging) 54.dp else 58.dp,
+        animationSpec = spring(dampingRatio = 0.52f, stiffness = 330f),
+        label = "liquid-nav-height"
     )
     Box(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
@@ -640,7 +664,7 @@ private fun ZorflyLiquidNavigation(selected: String, onSelect: (String) -> Unit,
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val bubbleWidth = maxWidth / items.size - 8.dp
             Box(
-                Modifier.offset(x = bubbleOffset).width(bubbleWidth).height(58.dp)
+                Modifier.offset(x = bubbleOffset).width(bubbleWidth).height(bubbleHeight)
                     .align(Alignment.CenterStart)
                     .graphicsLayer { scaleX = bubbleScale; scaleY = if (dragging) 1.025f else 1f }
                     .shadow(12.dp, RoundedCornerShape(23.dp), ambientColor = accent.copy(alpha = 0.34f), spotColor = accent.copy(alpha = 0.28f))
