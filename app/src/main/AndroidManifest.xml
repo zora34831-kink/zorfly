@@ -28,6 +28,19 @@
         <activity-alias android:name=".MainActivityMonoRed" android:targetActivity=".MainActivity" android:label="ZORFLY" android:icon="@drawable/ic_zorfly_mono_red" android:enabled="false" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
+
+        <activity-alias android:name=".MainActivityVioletPulse" android:targetActivity=".MainActivity" android:label="ZORFLY" android:icon="@drawable/ic_zorfly_violet" android:enabled="false" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".MainActivityOceanWave" android:targetActivity=".MainActivity" android:label="ZORFLY" android:icon="@drawable/ic_zorfly_ocean" android:enabled="false" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".MainActivitySunsetBeat" android:targetActivity=".MainActivity" android:label="ZORFLY" android:icon="@drawable/ic_zorfly_sunset" android:enabled="false" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".MainActivityForestGroove" android:targetActivity=".MainActivity" android:label="ZORFLY" android:icon="@drawable/ic_zorfly_forest" android:enabled="false" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
         <service
             android:name=".PlaybackService"
             android:exported="true"
