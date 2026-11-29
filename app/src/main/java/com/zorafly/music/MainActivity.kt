@@ -11,6 +11,17 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.border
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -190,11 +201,7 @@ private fun ZorflyApp(
         onSurface = Color.White, secondary = Color(0xFF8DDCFF)
     )) {
         Scaffold(containerColor = bg, bottomBar = {
-            NavigationBar(containerColor = Color(0xE6191F2D)) {
-                listOf("Library" to Icons.Default.LibraryMusic, "Online" to Icons.Default.Wifi, "Player" to Icons.Default.GraphicEq, "Poster" to Icons.Default.Image, "Lyrics" to Icons.Default.Lyrics, "Style" to Icons.Default.Palette).forEach { (name, icon) ->
-                    NavigationBarItem(selected = tab == name, onClick = { tab = name }, icon = { Icon(icon, null) }, label = { Text(name) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = accent, indicatorColor = Color(0x443E365C), selectedTextColor = accent, unselectedTextColor = Color.LightGray))
-                }
-            }
+            ZorflyLiquidNavigation(selected = tab, onSelect = { tab = it }, accent = accent)
         }) { padding ->
             Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF17172A), bg, bg))).padding(padding).padding(horizontal = 20.dp)) {
                 Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -571,5 +578,115 @@ private fun IconStyleScreen(selected: String, onSelect: (String) -> Unit) {
             }
         }
         Text("Launcher HP mungkin butuh beberapa detik untuk memperbarui ikon.", color = Color.LightGray, fontSize = 11.sp)
+    }
+}
+
+
+@Composable
+private fun ZorflyLiquidNavigation(selected: String, onSelect: (String) -> Unit, accent: Color) {
+    val items = listOf(
+        "Library" to Icons.Default.LibraryMusic,
+        "Online" to Icons.Default.Wifi,
+        "Player" to Icons.Default.GraphicEq,
+        "Poster" to Icons.Default.Image,
+        "Lyrics" to Icons.Default.Lyrics,
+        "Style" to Icons.Default.Palette
+    )
+    val selectedIndex = items.indexOfFirst { it.first == selected }.coerceAtLeast(0)
+    var widthPx by remember { mutableIntStateOf(1) }
+    var dragX by remember { mutableFloatStateOf(0f) }
+    var dragging by remember { mutableStateOf(false) }
+    val cellWidth = (widthPx.toFloat() / items.size).coerceAtLeast(1f)
+    val targetOffset = with(androidx.compose.ui.platform.LocalDensity.current) {
+        (widthPx.toFloat() / items.size).toDp() * selectedIndex + 4.dp
+    }
+    val bubbleOffset by animateDpAsState(
+        targetValue = targetOffset,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
+        label = "liquid-nav-position"
+    )
+    val bubbleScale by animateFloatAsState(
+        targetValue = if (dragging) 1.08f else 1f,
+        animationSpec = spring(dampingRatio = 0.48f, stiffness = 360f),
+        label = "liquid-nav-stretch"
+    )
+    Box(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
+            .height(72.dp)
+            .shadow(18.dp, RoundedCornerShape(28.dp), ambientColor = Color(0x553E9BFF), spotColor = Color(0x553E9BFF))
+            .clip(RoundedCornerShape(28.dp))
+            .background(Brush.linearGradient(listOf(Color(0xE82C3044), Color(0xE8171D2C), Color(0xE8332947))))
+            .border(1.dp, Brush.linearGradient(listOf(Color(0x77FFFFFF), Color(0x22FFFFFF), Color(0x55A7C9FF))), RoundedCornerShape(28.dp))
+            .onSizeChanged { widthPx = it.width }
+            .pointerInput(widthPx, items) {
+                detectDragGestures(
+                    onDragStart = { point ->
+                        dragging = true
+                        dragX = point.x
+                    },
+                    onDrag = { change, amount ->
+                        change.consume()
+                        dragX = (dragX + amount.x).coerceIn(0f, size.width.toFloat())
+                        val index = (dragX / (size.width.toFloat() / items.size))
+                            .toInt().coerceIn(items.indices)
+                        onSelect(items[index].first)
+                    },
+                    onDragEnd = { dragging = false },
+                    onDragCancel = { dragging = false }
+                )
+            },
+        contentAlignment = Alignment.CenterStart
+    ) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val bubbleWidth = maxWidth / items.size - 8.dp
+            Box(
+                Modifier.offset(x = bubbleOffset).width(bubbleWidth).height(58.dp)
+                    .align(Alignment.CenterStart)
+                    .graphicsLayer { scaleX = bubbleScale; scaleY = if (dragging) 1.025f else 1f }
+                    .shadow(12.dp, RoundedCornerShape(23.dp), ambientColor = accent.copy(alpha = 0.34f), spotColor = accent.copy(alpha = 0.28f))
+                    .clip(RoundedCornerShape(23.dp))
+                    .background(
+                        Brush.linearGradient(
+                            listOf(Color(0x66FFFFFF), accent.copy(alpha = 0.23f), Color(0x22FFFFFF))
+                        )
+                    )
+                    .border(1.dp, Brush.linearGradient(listOf(Color(0xCCFFFFFF), accent.copy(alpha = 0.48f), Color(0x44FFFFFF))), RoundedCornerShape(23.dp))
+            ) {
+                Box(Modifier.fillMaxSize().background(Brush.radialGradient(
+                    colors = listOf(Color.White.copy(alpha = 0.22f), Color.Transparent),
+                    center = androidx.compose.ui.geometry.Offset(18f, 2f),
+                    radius = 115f
+                )))
+                Box(Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 5.dp)
+                    .size(25.dp, 5.dp).clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.28f)))
+            }
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                items.forEachIndexed { index, (name, icon) ->
+                    val active = selectedIndex == index
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight()
+                            .clickable { onSelect(name) }
+                            .padding(vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            icon, contentDescription = name,
+                            tint = if (active) Color.White else Color(0xFFB8BDCC),
+                            modifier = Modifier.size(if (active) 23.dp else 21.dp)
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            name,
+                            color = if (active) Color.White else Color(0xFFB8BDCC),
+                            fontSize = 9.sp,
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
     }
 }
