@@ -244,7 +244,14 @@ private fun ZorflyApp(
                         IconStyleScreen(selected = iconChoice, onSelect = { choice ->
                             iconChoice = choice
                             context.getSharedPreferences("zorfly_settings", 0).edit().putString("launcher_icon", choice).apply()
-                            listOf("Default" to ".MainActivityDefault", "Aurora" to ".MainActivityAurora", "Mono" to ".MainActivityMono").forEach { (name, alias) ->
+                            listOf(
+                                "Default" to ".MainActivityDefault",
+                                "Aurora" to ".MainActivityAurora",
+                                "Mono • Putih" to ".MainActivityMonoWhite",
+                                "Mono • Biru" to ".MainActivityMonoBlue",
+                                "Mono • Ungu" to ".MainActivityMonoPurple",
+                                "Mono • Merah" to ".MainActivityMonoRed"
+                            ).forEach { (name, alias) ->
                                 val state = if (name == choice) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
                                 runCatching {
                                     context.packageManager.setComponentEnabledSetting(
@@ -403,14 +410,20 @@ private fun LyricsScreen(lyrics: String, onLyricsChange: (String) -> Unit, posit
 
 @Composable
 private fun IconStyleScreen(selected: String, onSelect: (String) -> Unit) {
+    val monoColors = listOf(
+        Triple("Mono • Putih", Color(0xFFF4F4F5), 0xFFF4F4F5),
+        Triple("Mono • Biru", Color(0xFF4DA3FF), 0xFF4DA3FF),
+        Triple("Mono • Ungu", Color(0xFFB58CFF), 0xFFB58CFF),
+        Triple("Mono • Merah", Color(0xFFFF5C70), 0xFFFF5C70)
+    )
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("App Icon", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Text("Ganti ikon ZORFLY yang tampil di home screen tanpa memasang ulang aplikasi.", color = Color.LightGray, fontSize = 12.sp)
-        listOf("Default", "Aurora", "Mono").forEach { name ->
+        Text("Pilih gaya ikon ZORFLY. Mono tersedia dalam empat warna.", color = Color.LightGray, fontSize = 12.sp)
+        listOf("Default", "Aurora").forEach { name ->
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF1C2332))
                 .clickable { onSelect(name) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp))
-                    .background(when(name) { "Aurora" -> Color(0xFF55447E); "Mono" -> Color(0xFF30343D); else -> Color(0xFF1D5B68) }),
+                    .background(if (name == "Aurora") Color(0xFF55447E) else Color(0xFF1D5B68)),
                     contentAlignment = Alignment.Center) {
                     Icon(Icons.Default.GraphicEq, null, tint = Color.White, modifier = Modifier.size(27.dp))
                 }
@@ -418,6 +431,18 @@ private fun IconStyleScreen(selected: String, onSelect: (String) -> Unit) {
                 RadioButton(selected == name, onClick = { onSelect(name) })
             }
         }
-        Text("Launcher HP mungkin memerlukan beberapa detik untuk memperbarui ikon.", color = Color.LightGray, fontSize = 11.sp)
+        Text("MONO • PILIH WARNA", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFFBFC5D4))
+        monoColors.forEach { (name, swatch, _) ->
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF1C2332))
+                .clickable { onSelect(name) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF101116)),
+                    contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.GraphicEq, null, tint = swatch, modifier = Modifier.size(27.dp))
+                }
+                Text(name.removePrefix("Mono • "), Modifier.weight(1f).padding(start = 14.dp), fontWeight = FontWeight.SemiBold)
+                RadioButton(selected == name, onClick = { onSelect(name) })
+            }
+        }
+        Text("Ikon launcher mungkin perlu beberapa detik untuk diperbarui oleh HP.", color = Color.LightGray, fontSize = 11.sp)
     }
 }
