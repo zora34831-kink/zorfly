@@ -1,0 +1,243 @@
+package com.zorafly.music
+
+import android.Manifest
+import android.content.ComponentName
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.MediaStore
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.ListenableFuture
+
+private data class Track(val title: String, val artist: String, val uri: Uri)
+
+class MainActivity : ComponentActivity() {
+    private var controller by mutableStateOf<MediaController?>(null)
+    private var controllerFuture: ListenableFuture<MediaController>? = null
+    private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) loadLocalTracks()
+    }
+    private var tracks by mutableStateOf<List<Track>>(emptyList())
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        connectPlayback()
+        if (hasAudioPermission()) loadLocalTracks()
+        setContent {
+            ZorflyApp(
+                tracks = tracks,
+                controller = controller,
+                onScan = {
+                    if (hasAudioPermission()) loadLocalTracks()
+                    else permission.launch(if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE)
+                },
+                onPlay = { track -> playTrack(track) },
+                onPlayUrl = { url, title ->
+                    val item = MediaItem.Builder().setUri(url).setMediaMetadata(
+                        MediaMetadata.Builder().setTitle(title.ifBlank { "Online audio" }).setArtist("ZORFLY STREAM").build()
+                    ).build()
+                    controller?.setMediaItem(item)
+                    controller?.prepare()
+                    controller?.play()
+                }
+            )
+        }
+    }
+
+    private fun connectPlayback() {
+        val token = SessionToken(this, ComponentName(this, PlaybackService::class.java))
+        controllerFuture = MediaController.Builder(this, token).buildAsync()
+        controllerFuture?.addListener({ controller = runCatching { controllerFuture?.get() }.getOrNull() }, ContextCompat.getMainExecutor(this))
+    }
+
+    private fun hasAudioPermission(): Boolean {
+        val p = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
+        return ContextCompat.checkSelfPermission(this, p) == PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun loadLocalTracks() {
+        val result = mutableListOf<Track>()
+        val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+        val projection = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST)
+        contentResolver.query(collection, projection, "${MediaStore.Audio.Media.IS_MUSIC} != 0", null, "${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC")?.use { cursor ->
+            val idCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
+            val titleCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
+            val artistCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
+            while (cursor.moveToNext()) {
+                val id = cursor.getLong(idCol)
+                val uri = Uri.withAppendedPath(collection, id.toString())
+                result += Track(cursor.getString(titleCol) ?: "Unknown title", cursor.getString(artistCol) ?: "Unknown artist", uri)
+            }
+        }
+        tracks = result
+    }
+
+    private fun playTrack(track: Track) {
+        val item = MediaItem.Builder().setUri(track.uri).setMediaMetadata(
+            MediaMetadata.Builder().setTitle(track.title).setArtist(track.artist).build()
+        ).build()
+        controller?.setMediaItem(item)
+        controller?.prepare()
+        controller?.play()
+    }
+
+    override fun onDestroy() {
+        controllerFuture?.let { MediaController.releaseFuture(it) }
+        controller = null
+        super.onDestroy()
+    }
+}
+
+@Composable
+private fun ZorflyApp(
+    tracks: List<Track>,
+    controller: MediaController?,
+    onScan: () -> Unit,
+    onPlay: (Track) -> Unit,
+    onPlayUrl: (String, String) -> Unit
+) {
+    val bg = Color(0xFF080B12)
+    val panel = Color(0xFF171D2B)
+    val accent = Color(0xFFB9A7FF)
+    var tab by remember { mutableStateOf("Library") }
+    var url by remember { mutableStateOf("") }
+    var streamTitle by remember { mutableStateOf("") }
+    var currentTitle by remember { mutableStateOf("Choose your sound") }
+    var currentArtist by remember { mutableStateOf("Your music, your mood") }
+    var isPlaying by remember { mutableStateOf(false) }
+
+    LaunchedEffect(controller) {
+        while (true) {
+            controller?.let {
+                currentTitle = it.mediaMetadata.title?.toString() ?: currentTitle
+                currentArtist = it.mediaMetadata.artist?.toString() ?: currentArtist
+                isPlaying = it.isPlaying
+            }
+            kotlinx.coroutines.delay(400)
+        }
+    }
+
+    MaterialTheme(colorScheme = darkColorScheme(
+        background = bg, surface = panel, primary = accent, onBackground = Color.White,
+        onSurface = Color.White, secondary = Color(0xFF8DDCFF)
+    )) {
+        Scaffold(containerColor = bg, bottomBar = {
+            NavigationBar(containerColor = Color(0xE6191F2D)) {
+                listOf("Library" to Icons.Default.LibraryMusic, "Online" to Icons.Default.Wifi, "Player" to Icons.Default.GraphicEq).forEach { (name, icon) ->
+                    NavigationBarItem(selected = tab == name, onClick = { tab = name }, icon = { Icon(icon, null) }, label = { Text(name) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = accent, indicatorColor = Color(0x443E365C), selectedTextColor = accent, unselectedTextColor = Color.LightGray))
+                }
+            }
+        }) { padding ->
+            Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF17172A), bg, bg))).padding(padding).padding(horizontal = 20.dp)) {
+                Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 22.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("ZORFLY", fontSize = 26.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
+                        Text("MUSIC FOR EVERY MOMENT", fontSize = 9.sp, color = Color(0xFFAAA5C6), letterSpacing = 2.sp)
+                    }
+                    IconButton(onClick = onScan) { Icon(Icons.Default.Refresh, "Scan music", tint = accent) }
+                }
+                when (tab) {
+                    "Library" -> {
+                        Text("Your library", fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                        Text("${tracks.size} tracks on this device", color = Color.LightGray, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            GlassTile("Songs", "${tracks.size}", Modifier.weight(1f))
+                            GlassTile("Offline", "Ready", Modifier.weight(1f))
+                        }
+                        Spacer(Modifier.height(18.dp))
+                        if (tracks.isEmpty()) {
+                            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(Icons.Default.MusicNote, null, tint = accent, modifier = Modifier.size(52.dp))
+                                    Text("No music found yet", fontWeight = FontWeight.SemiBold)
+                                    Text("Scan your device to find audio files", color = Color.LightGray, fontSize = 12.sp)
+                                    Button(onClick = onScan, modifier = Modifier.padding(top = 12.dp)) { Text("Scan music") }
+                                }
+                            }
+                        } else {
+                            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
+                                itemsIndexed(tracks) { index, track ->
+                                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xAA1C2332)).clickable { onPlay(track) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF393452)), contentAlignment = Alignment.Center) { Text("${index + 1}", color = accent, fontWeight = FontWeight.Bold) }
+                                        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                                            Text(track.title, maxLines = 1, fontWeight = FontWeight.SemiBold)
+                                            Text(track.artist, color = Color.LightGray, fontSize = 12.sp, maxLines = 1)
+                                        }
+                                        Icon(Icons.Default.PlayArrow, null, tint = accent)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    "Online" -> {
+                        Text("Play online", fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                        Text("Add a direct audio stream URL you have permission to play.", color = Color.LightGray, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp, bottom = 20.dp))
+                        OutlinedTextField(value = streamTitle, onValueChange = { streamTitle = it }, label = { Text("Track name") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), singleLine = true)
+                        Spacer(Modifier.height(10.dp))
+                        OutlinedTextField(value = url, onValueChange = { url = it }, label = { Text("Audio URL (https://...)") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), minLines = 2)
+                        Button(onClick = { if (url.startsWith("https://") || url.startsWith("http://")) { onPlayUrl(url.trim(), streamTitle); tab = "Player" } }, modifier = Modifier.fillMaxWidth().padding(top = 14.dp), shape = RoundedCornerShape(16.dp), enabled = url.startsWith("https://") || url.startsWith("http://")) {
+                            Icon(Icons.Default.PlayArrow, null); Text("  Play stream")
+                        }
+                        Spacer(Modifier.height(16.dp))
+                        Text("Online playback depends on the stream URL being reachable and compatible.", color = Color.LightGray, fontSize = 12.sp)
+                    }
+                    else -> {
+                        Text("Now playing", fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(22.dp))
+                        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                            Box(Modifier.fillMaxWidth().aspectRatio(1f).padding(10.dp).clip(RoundedCornerShape(34.dp)).background(Brush.linearGradient(listOf(Color(0xFF51466F), Color(0xFF1C3952), Color(0xFF20243B)))), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.GraphicEq, null, tint = Color(0xFFD7CCFF), modifier = Modifier.size(112.dp))
+                            }
+                        }
+                        Text(currentTitle, fontSize = 23.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        Text(currentArtist, color = Color.LightGray, modifier = Modifier.padding(top = 4.dp))
+                        Spacer(Modifier.height(18.dp))
+                        Slider(value = if (controller != null && controller.duration > 0) (controller.currentPosition.toFloat() / controller.duration).coerceIn(0f, 1f) else 0f, onValueChange = { v -> controller?.seekTo((controller.duration * v).toLong()) })
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = { controller?.seekToPreviousMediaItem() }) { Icon(Icons.Default.SkipPrevious, null, modifier = Modifier.size(34.dp)) }
+                            FilledIconButton(onClick = { if (isPlaying) controller?.pause() else controller?.play() }, modifier = Modifier.size(64.dp)) { Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, null, modifier = Modifier.size(34.dp)) }
+                            IconButton(onClick = { controller?.seekToNextMediaItem() }) { Icon(Icons.Default.SkipNext, null, modifier = Modifier.size(34.dp)) }
+                        }
+                        Spacer(Modifier.height(28.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GlassTile(title: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier.clip(RoundedCornerShape(20.dp)).background(Color(0xAA24263A)).padding(16.dp)) {
+        Text(title, color = Color.LightGray, fontSize = 12.sp)
+        Text(value, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+    }
+}
