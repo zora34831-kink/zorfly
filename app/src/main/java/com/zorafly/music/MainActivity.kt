@@ -19,6 +19,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.runtime.*
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
@@ -147,7 +149,7 @@ private fun ZorflyApp(
     var isPlaying by remember { mutableStateOf(false) }
     val context = LocalContext.current
     var lyricsText by remember { mutableStateOf(context.getSharedPreferences("zorfly_settings", 0).getString("lyrics_lrc", "") ?: "") }
-    var iconChoice by remember { mutableStateOf(context.getSharedPreferences("zorfly_settings", 0).getString("launcher_icon", "Default") ?: "Default") }
+    var iconChoice by remember { mutableStateOf(context.getSharedPreferences("zorfly_settings", 0).getString("launcher_icon", "Violet Pulse") ?: "Violet Pulse") }
 
     LaunchedEffect(controller) {
         while (true) {
@@ -196,7 +198,18 @@ private fun ZorflyApp(
         }) { padding ->
             Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF17172A), bg, bg))).padding(padding).padding(horizontal = 20.dp)) {
                 Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
+                    val logoRes = when (iconChoice) {
+                        "Ocean Wave" -> R.drawable.ic_zorfly_ocean
+                        "Sunset Beat" -> R.drawable.ic_zorfly_sunset
+                        "Forest Groove" -> R.drawable.ic_zorfly_forest
+                        "Mono • Putih" -> R.drawable.ic_zorfly_mono_white
+                        "Mono • Biru" -> R.drawable.ic_zorfly_mono_blue
+                        "Mono • Ungu" -> R.drawable.ic_zorfly_mono_purple
+                        "Mono • Merah" -> R.drawable.ic_zorfly_mono_red
+                        else -> R.drawable.ic_zorfly_violet
+                    }
+                    Image(painter = painterResource(logoRes), contentDescription = "Logo ZORFLY", modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)))
+                    Column(Modifier.weight(1f).padding(start = 11.dp)) {
                         Text("ZORFLY", fontSize = 26.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
                         Text("MUSIC FOR EVERY MOMENT", fontSize = 9.sp, color = Color(0xFFAAA5C6), letterSpacing = 2.sp)
                     }
@@ -253,12 +266,16 @@ private fun ZorflyApp(
                             iconChoice = choice
                             context.getSharedPreferences("zorfly_settings", 0).edit().putString("launcher_icon", choice).apply()
                             listOf(
-                                "Default" to ".MainActivityDefault",
-                                "Aurora" to ".MainActivityAurora",
+                                "Violet Pulse" to ".MainActivityVioletPulse",
+                                "Ocean Wave" to ".MainActivityOceanWave",
+                                "Sunset Beat" to ".MainActivitySunsetBeat",
+                                "Forest Groove" to ".MainActivityForestGroove",
                                 "Mono • Putih" to ".MainActivityMonoWhite",
                                 "Mono • Biru" to ".MainActivityMonoBlue",
                                 "Mono • Ungu" to ".MainActivityMonoPurple",
-                                "Mono • Merah" to ".MainActivityMonoRed"
+                                "Mono • Merah" to ".MainActivityMonoRed",
+                                "Default" to ".MainActivityVioletPulse",
+                                "Aurora" to ".MainActivityOceanWave"
                             ).forEach { (name, alias) ->
                                 val state = if (name == choice) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
                                 runCatching {
@@ -508,32 +525,44 @@ private fun LyricsScreen(lyrics: String, onLyricsChange: (String) -> Unit, posit
 
 @Composable
 private fun IconStyleScreen(selected: String, onSelect: (String) -> Unit) {
+    val variants = listOf(
+        Triple("Violet Pulse", R.drawable.ic_zorfly_violet, Color(0xFFD56AE8)),
+        Triple("Ocean Wave", R.drawable.ic_zorfly_ocean, Color(0xFF22BDEB)),
+        Triple("Sunset Beat", R.drawable.ic_zorfly_sunset, Color(0xFFFFA12B)),
+        Triple("Forest Groove", R.drawable.ic_zorfly_forest, Color(0xFF4BD36F))
+    )
     val monoColors = listOf(
         "Mono • Putih" to Color(0xFFF4F4F5),
         "Mono • Biru" to Color(0xFF4DA3FF),
         "Mono • Ungu" to Color(0xFFB58CFF),
         "Mono • Merah" to Color(0xFFFF5C70)
     )
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("App Icon", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Text("Pilih gaya ikon ZORFLY. Mono tersedia dalam empat warna.", color = Color.LightGray, fontSize = 12.sp)
-        listOf("Default", "Aurora").forEach { name ->
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF1C2332))
-                .clickable { onSelect(name) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp))
-                    .background(if (name == "Aurora") Color(0xFF55447E) else Color(0xFF1D5B68)),
-                    contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.GraphicEq, null, tint = Color.White, modifier = Modifier.size(27.dp))
+        Text("Pilih salah satu dari empat logo warna ZORFLY.", color = Color.LightGray, fontSize = 12.sp)
+        variants.forEach { (name, res, tint) ->
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                    .background(if (selected == name) Color(0xFF302B43) else Color(0xFF1C2332))
+                    .clickable { onSelect(name) }.padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Image(painter = painterResource(res), contentDescription = name,
+                    modifier = Modifier.size(58.dp).clip(RoundedCornerShape(15.dp)))
+                Column(Modifier.weight(1f).padding(start = 13.dp)) {
+                    Text(name, fontWeight = FontWeight.SemiBold)
+                    Text("Logo warna resmi", color = Color.LightGray, fontSize = 11.sp)
                 }
-                Text(name, Modifier.weight(1f).padding(start = 14.dp), fontWeight = FontWeight.SemiBold)
-                RadioButton(selected == name, onClick = { onSelect(name) })
+                RadioButton(selected == name, onClick = { onSelect(name) }, colors = RadioButtonDefaults.colors(selectedColor = tint))
             }
         }
+        Spacer(Modifier.height(4.dp))
         Text("MONO • PILIH WARNA", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFFBFC5D4))
+        Text("Versi satu warna tetap tersedia.", color = Color.LightGray, fontSize = 11.sp)
         monoColors.forEach { (name, swatch) ->
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF1C2332))
-                .clickable { onSelect(name) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF101116)),
+                .clickable { onSelect(name) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF101116)),
                     contentAlignment = Alignment.Center) {
                     Icon(Icons.Default.GraphicEq, null, tint = swatch, modifier = Modifier.size(27.dp))
                 }
@@ -541,6 +570,6 @@ private fun IconStyleScreen(selected: String, onSelect: (String) -> Unit) {
                 RadioButton(selected == name, onClick = { onSelect(name) })
             }
         }
-        Text("Ikon launcher mungkin perlu beberapa detik untuk diperbarui oleh HP.", color = Color.LightGray, fontSize = 11.sp)
+        Text("Launcher HP mungkin butuh beberapa detik untuk memperbarui ikon.", color = Color.LightGray, fontSize = 11.sp)
     }
 }
