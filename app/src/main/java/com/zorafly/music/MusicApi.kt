@@ -82,6 +82,19 @@ internal object MusicApi {
         combined
     }
 
+    suspend fun resolvePlayable(track: OnlineTrack): OnlineTrack? {
+        if (track.canPlay) return track
+        val term = URLEncoder.encode("${track.title} ${track.artist}", "UTF-8")
+        val results = runCatching {
+            parseApple(getJson("$ITUNES_SEARCH?term=$term&entity=song&limit=15&country=ID"))
+        }.getOrDefault(emptyList())
+        val titleKey = track.title.trim().lowercase()
+        val artistKey = track.artist.trim().lowercase()
+        return results.firstOrNull {
+            it.title.trim().lowercase() == titleKey && it.artist.trim().lowercase() == artistKey
+        } ?: results.firstOrNull { it.title.trim().lowercase().contains(titleKey) || titleKey.contains(it.title.trim().lowercase()) }
+    }
+
     private fun parseAudius(json: JSONObject): List<OnlineTrack> {
         val array = json.optJSONArray("data") ?: return emptyList()
         return buildList {

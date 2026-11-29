@@ -682,12 +682,10 @@ private fun IconStyleScreen(selected: String, onSelect: (String) -> Unit) {
 @Composable
 private fun ZorflyLiquidNavigation(selected: String, onSelect: (String) -> Unit, accent: Color) {
     val items = listOf(
-        "Library" to Icons.Default.LibraryMusic,
-        "Online" to Icons.Default.Wifi,
-        "Player" to Icons.Default.GraphicEq,
-        "Poster" to Icons.Default.Image,
-        "Lyrics" to Icons.Default.Lyrics,
-        "Style" to Icons.Default.Palette
+        "HOME" to Icons.Default.Home,
+        "CARI" to Icons.Default.Search,
+        "PUSTAKA" to Icons.Default.LibraryMusic,
+        "KAMU" to Icons.Default.Person
     )
     val selectedIndex = items.indexOfFirst { it.first == selected }.coerceAtLeast(0)
     var widthPx by remember { mutableIntStateOf(1) }
@@ -783,6 +781,7 @@ private fun ZorflyLiquidNavigation(selected: String, onSelect: (String) -> Unit,
                             name,
                             color = if (active) Color.White else Color(0xFFB8BDCC),
                             fontSize = 9.sp,
+                            letterSpacing = 0.4.sp,
                             fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                             maxLines = 1
                         )
