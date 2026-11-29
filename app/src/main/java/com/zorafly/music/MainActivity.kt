@@ -439,7 +439,20 @@ private fun OnlineMusicScreen(onPlay: (OnlineTrack) -> Unit) {
     LaunchedEffect(Unit) { loadTrending() }
     Column(Modifier.fillMaxSize()) {
         Text("Discover", fontSize = 27.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp)
-        Text("Katalog gratis Indonesia + global, tanpa server tambahan.", color = Color.LightGray, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
+        Text("Musik Indonesia dan dunia • katalog langsung dari penyedia.", color = Color.LightGray, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
+        OutlinedButton(onClick = {
+            query = "lagu Indonesia"
+            loading = true
+            error = ""
+            scope.launch {
+                try { results = MusicApi.search("lagu Indonesia") }
+                catch (e: Exception) { error = e.message ?: "Pencarian gagal." }
+                finally { loading = false }
+            }
+        }, enabled = !loading, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp)) {
+            Icon(Icons.Default.Language, null, modifier = Modifier.size(16.dp))
+            Text("  MUSIK INDONESIA", fontSize = 10.sp, letterSpacing = 0.7.sp)
+        }
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
                 .background(Brush.linearGradient(listOf(Color(0x3328C7FA), Color(0x332B2450))))
@@ -481,7 +494,7 @@ private fun OnlineMusicScreen(onPlay: (OnlineTrack) -> Unit) {
         if (loading) {
             LinearProgressIndicator(
                 Modifier.fillMaxWidth().padding(top = 10.dp).clip(CircleShape),
-                color = Color(0xFF9B8CFF), trackColor = Color(0x33FFFFFF)
+                color = Color(0xFFD8F36A), trackColor = Color(0x33FFFFFF)
             )
         }
         if (error.isNotBlank()) Text(error, color = Color(0xFFFF9A9A), fontSize = 12.sp, modifier = Modifier.padding(top = 9.dp))
@@ -498,15 +511,27 @@ private fun OnlineMusicScreen(onPlay: (OnlineTrack) -> Unit) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF393452)), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Album, null, tint = Color(0xFFB9A7FF))
+                        Icon(Icons.Default.Album, null, tint = Color(0xFFD8F36A))
                     }
                     Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
                         Text(track.title, maxLines = 1, fontWeight = FontWeight.SemiBold)
                         Text(track.artist, maxLines = 1, color = Color.LightGray, fontSize = 12.sp)
-                        Text("${track.source} • ${if (track.streamType == "preview") "Preview" else "Full stream"}", color = Color(0xFFB9A7FF), fontSize = 10.sp)
+                        Text("${track.source} • ${if (track.streamType == "preview") "Preview" else "Full stream"}", color = Color(0xFFD8F36A), fontSize = 10.sp)
                     }
-                    IconButton(onClick = { if (track.canPlay) onPlay(track) }, enabled = track.canPlay) {
-                        Icon(Icons.Default.PlayArrow, null, tint = if (track.canPlay) Color.White else Color.Gray)
+                    IconButton(onClick = {
+                        scope.launch {
+                            loading = true
+                            error = ""
+                            try {
+                                val playable = MusicApi.resolvePlayable(track)
+                                if (playable != null) onPlay(playable)
+                                else error = "Preview lagu ini tidak tersedia dari katalog."
+                            } catch (e: Exception) {
+                                error = e.message ?: "Lagu gagal dimuat."
+                            } finally { loading = false }
+                        }
+                    }, enabled = !loading) {
+                        Icon(Icons.Default.PlayArrow, null, tint = if (loading) Color.Gray else Color(0xFFD8F36A))
                     }
                 }
             }
