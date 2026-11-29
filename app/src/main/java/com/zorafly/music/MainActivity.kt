@@ -159,6 +159,29 @@ private fun ZorflyApp(
         }
     }
 
+    LaunchedEffect(controller, lyricsText) {
+        while (true) {
+            val player = controller
+            if (player != null && player.isPlaying && lyricsText.isNotBlank()) {
+                val timedLine = lyricsText.lineSequence().mapNotNull { line ->
+                    val match = Regex("""\\[(\\d{2}):(\\d{2})(?:\\.(\\d{1,3}))?]""").find(line)
+                    match?.let {
+                        val fraction = it.groupValues[3].padEnd(3, '0').ifBlank { "000" }.toLong()
+                        val time = it.groupValues[1].toLong() * 60_000 + it.groupValues[2].toLong() * 1_000 + fraction
+                        time to line.substring(it.range.last + 1).trim()
+                    }
+                }.filter { it.first <= player.currentPosition }.lastOrNull()?.second
+                val item = player.currentMediaItem
+                val index = player.currentMediaItemIndex
+                if (!timedLine.isNullOrBlank() && item != null && item.mediaMetadata.subtitle?.toString() != timedLine) {
+                    val metadata = item.mediaMetadata.buildUpon().setSubtitle(timedLine).build()
+                    player.replaceMediaItem(index, item.buildUpon().setMediaMetadata(metadata).build())
+                }
+            }
+            kotlinx.coroutines.delay(500)
+        }
+    }
+
     MaterialTheme(colorScheme = darkColorScheme(
         background = bg, surface = panel, primary = accent, onBackground = Color.White,
         onSurface = Color.White, secondary = Color(0xFF8DDCFF)
