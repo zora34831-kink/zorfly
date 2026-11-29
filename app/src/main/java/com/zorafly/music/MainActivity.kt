@@ -11,6 +11,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -160,14 +167,14 @@ private fun ZorflyApp(
             }
         }) { padding ->
             Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF17172A), bg, bg))).padding(padding).padding(horizontal = 20.dp)) {
-                Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 22.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("ZORFLY", fontSize = 26.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
                         Text("MUSIC FOR EVERY MOMENT", fontSize = 9.sp, color = Color(0xFFAAA5C6), letterSpacing = 2.sp)
                     }
                     IconButton(onClick = onScan) { Icon(Icons.Default.Refresh, "Scan music", tint = accent) }
                 }
-                when (tab) {
+                ZorflyDynamicIsland(\n                    title = currentTitle, artist = currentArtist, isPlaying = isPlaying,\n                    onOpen = { tab = "Player" },\n                    onToggle = { if (isPlaying) controller?.pause() else controller?.play() },\n                    onNext = { controller?.seekToNextMediaItem() }\n                )\n                Spacer(Modifier.height(16.dp))\n                when (tab) {
                     "Library" -> {
                         Text("Your library", fontSize = 25.sp, fontWeight = FontWeight.Bold)
                         Text("${tracks.size} tracks on this device", color = Color.LightGray, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp))
@@ -245,5 +252,64 @@ private fun GlassTile(title: String, value: String, modifier: Modifier = Modifie
     Column(modifier.clip(RoundedCornerShape(20.dp)).background(Color(0xAA24263A)).padding(16.dp)) {
         Text(title, color = Color.LightGray, fontSize = 12.sp)
         Text(value, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+
+@Composable
+private fun ZorflyDynamicIsland(
+    title: String,
+    artist: String,
+    isPlaying: Boolean,
+    onOpen: () -> Unit,
+    onToggle: () -> Unit,
+    onNext: () -> Unit
+) {
+    val transition = rememberInfiniteTransition(label = "zorfly_island")
+    val pulse by transition.animateFloat(
+        initialValue = 0.65f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(900, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "music_pulse"
+    )
+    Row(
+        Modifier.fillMaxWidth()
+            .animateContentSize()
+            .clip(RoundedCornerShape(28.dp))
+            .background(Brush.horizontalGradient(listOf(Color(0xFF20212C), Color(0xFF090A0F), Color(0xFF24202F))))
+            .clickable(onClick = onOpen)
+            .padding(horizontal = 14.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier.size(38.dp).clip(RoundedCornerShape(13.dp))
+                .background(Color(0xFF4A4166)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Default.GraphicEq, null, tint = Color(0xFFD8CCFF),
+                modifier = Modifier.size((21f * if (isPlaying) pulse else 1f).dp))
+        }
+        Column(Modifier.weight(1f).padding(horizontal = 11.dp)) {
+            Text(
+                if (title == "Choose your sound") "ZORFLY • NOW PLAYING" else title,
+                color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp,
+                maxLines = 1
+            )
+            Text(
+                if (title == "Choose your sound") "Putar musik untuk memulai" else artist,
+                color = Color(0xFFB8B6C4), fontSize = 11.sp, maxLines = 1
+            )
+        }
+        IconButton(onClick = onToggle, modifier = Modifier.size(38.dp)) {
+            Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                contentDescription = if (isPlaying) "Pause" else "Play",
+                tint = Color.White)
+        }
+        IconButton(onClick = onNext, modifier = Modifier.size(34.dp)) {
+            Icon(Icons.Default.SkipNext, contentDescription = "Next", tint = Color.White)
+        }
     }
 }
