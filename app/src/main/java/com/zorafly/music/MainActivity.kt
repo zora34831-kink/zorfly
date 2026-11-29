@@ -144,8 +144,8 @@ private fun ZorflyApp(
     var currentTitle by remember { mutableStateOf("Choose your sound") }
     var currentArtist by remember { mutableStateOf("Your music, your mood") }
     var isPlaying by remember { mutableStateOf(false) }
-    var lyricsText by remember { mutableStateOf("") }
-    var iconChoice by remember { mutableStateOf("Default") }
+    var lyricsText by remember { mutableStateOf(context.getSharedPreferences("zorfly_settings", 0).getString("lyrics_lrc", "") ?: "") }
+    var iconChoice by remember { mutableStateOf(context.getSharedPreferences("zorfly_settings", 0).getString("launcher_icon", "Default") ?: "Default") }
     val context = LocalContext.current
 
     LaunchedEffect(controller) {
@@ -215,11 +215,12 @@ private fun ZorflyApp(
                         PosterMakerScreen(tracks = tracks, onBack = { tab = "Library" })
                     }
                     "Lyrics" -> {
-                        LyricsScreen(lyrics = lyricsText, onLyricsChange = { lyricsText = it }, positionMs = controller?.currentPosition ?: 0L)
+                        LyricsScreen(lyrics = lyricsText, onLyricsChange = { lyricsText = it; context.getSharedPreferences("zorfly_settings", 0).edit().putString("lyrics_lrc", it).apply() }, positionMs = controller?.currentPosition ?: 0L)
                     }
                     "Style" -> {
                         IconStyleScreen(selected = iconChoice, onSelect = { choice ->
                             iconChoice = choice
+                            context.getSharedPreferences("zorfly_settings", 0).edit().putString("launcher_icon", choice).apply()
                             listOf("Default" to ".MainActivityDefault", "Aurora" to ".MainActivityAurora", "Mono" to ".MainActivityMono").forEach { (name, alias) ->
                                 val state = if (name == choice) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
                                 runCatching {
