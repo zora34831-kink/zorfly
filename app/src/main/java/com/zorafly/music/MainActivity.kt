@@ -202,7 +202,14 @@ private fun ZorflyApp(
                     }
                     IconButton(onClick = onScan) { Icon(Icons.Default.Refresh, "Scan music", tint = accent) }
                 }
-                ZorflyDynamicIsland(\n                    title = currentTitle, artist = currentArtist, isPlaying = isPlaying,\n                    onOpen = { tab = "Player" },\n                    onToggle = { if (isPlaying) controller?.pause() else controller?.play() },\n                    onNext = { controller?.seekToNextMediaItem() }\n                )\n                Spacer(Modifier.height(16.dp))\n                when (tab) {
+                ZorflyDynamicIsland(
+                    title = currentTitle, artist = currentArtist, isPlaying = isPlaying,
+                    onOpen = { tab = "Player" },
+                    onToggle = { if (isPlaying) controller?.pause() else controller?.play() },
+                    onNext = { controller?.seekToNextMediaItem() }
+                )
+                Spacer(Modifier.height(16.dp))
+                when (tab) {
                     "Library" -> {
                         Text("Your library", fontSize = 25.sp, fontWeight = FontWeight.Bold)
                         Text("${tracks.size} tracks on this device", color = Color.LightGray, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp))
