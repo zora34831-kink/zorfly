@@ -28,9 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.platform.LocalContext
-import android.content.ComponentName
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -216,6 +214,23 @@ private fun ZorflyApp(
                     "Poster" -> {
                         PosterMakerScreen(tracks = tracks, onBack = { tab = "Library" })
                     }
+                    "Lyrics" -> {
+                        LyricsScreen(lyrics = lyricsText, onLyricsChange = { lyricsText = it }, positionMs = controller?.currentPosition ?: 0L)
+                    }
+                    "Style" -> {
+                        IconStyleScreen(selected = iconChoice, onSelect = { choice ->
+                            iconChoice = choice
+                            listOf("Default" to ".MainActivityDefault", "Aurora" to ".MainActivityAurora", "Mono" to ".MainActivityMono").forEach { (name, alias) ->
+                                val state = if (name == choice) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                                runCatching {
+                                    context.packageManager.setComponentEnabledSetting(
+                                        ComponentName(context.packageName, context.packageName + alias),
+                                        state, PackageManager.DONT_KILL_APP
+                                    )
+                                }
+                            }
+                        })
+                    }
                     "Online" -> {
                         Text("Play online", fontSize = 25.sp, fontWeight = FontWeight.Bold)
                         Text("Add a direct audio stream URL you have permission to play.", color = Color.LightGray, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp, bottom = 20.dp))
@@ -317,5 +332,66 @@ private fun ZorflyDynamicIsland(
         IconButton(onClick = onNext, modifier = Modifier.size(34.dp)) {
             Icon(Icons.Default.SkipNext, contentDescription = "Next", tint = Color.White)
         }
+    }
+}
+
+
+private data class LyricLine(val timeMs: Long, val text: String)
+
+@Composable
+private fun LyricsScreen(lyrics: String, onLyricsChange: (String) -> Unit, positionMs: Long) {
+    val lines = remember(lyrics) {
+        lyrics.lines().mapNotNull { line ->
+            val match = Regex("""\[(\d{2}):(\d{2})(?:\.(\d{1,3}))?]""").find(line)
+            match?.let {
+                val min = it.groupValues[1].toLong()
+                val sec = it.groupValues[2].toLong()
+                val fraction = it.groupValues[3].padEnd(3, '0').ifBlank { "000" }.toLong()
+                LyricLine(min * 60_000 + sec * 1_000 + fraction, line.substring(it.range.last + 1).trim())
+            }
+        }.sortedBy { it.timeMs }
+    }
+    val active = lines.indexOfLast { it.timeMs <= positionMs }.coerceAtLeast(0)
+    Column(Modifier.fillMaxSize().padding(bottom = 12.dp)) {
+        Text("Lock Screen Lyrics", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text("Tempel lirik format .LRC agar baris aktif mengikuti posisi lagu.", color = Color.LightGray, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
+        OutlinedTextField(value = lyrics, onValueChange = onLyricsChange, modifier = Modifier.fillMaxWidth().height(120.dp),
+            label = { Text("Lirik bertanda waktu [mm:ss.xx]") }, placeholder = { Text("[00:05.00] Baris lirik pertama") })
+        Spacer(Modifier.height(12.dp))
+        if (lines.isEmpty()) {
+            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                Text("Masukkan lirik LRC untuk melihat sinkronisasi.", color = Color.LightGray)
+            }
+        } else {
+            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 90.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                itemsIndexed(lines) { index, line ->
+                    Text(line.text, fontSize = if (index == active) 25.sp else 19.sp,
+                        fontWeight = if (index == active) FontWeight.Bold else FontWeight.Medium,
+                        color = if (index == active) Color.White else Color(0xFF777483),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun IconStyleScreen(selected: String, onSelect: (String) -> Unit) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("App Icon", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text("Ganti ikon ZORFLY yang tampil di home screen tanpa memasang ulang aplikasi.", color = Color.LightGray, fontSize = 12.sp)
+        listOf("Default", "Aurora", "Mono").forEach { name ->
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF1C2332))
+                .clickable { onSelect(name) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp))
+                    .background(when(name) { "Aurora" -> Color(0xFF55447E); "Mono" -> Color(0xFF30343D); else -> Color(0xFF1D5B68) }),
+                    contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.GraphicEq, null, tint = Color.White, modifier = Modifier.size(27.dp))
+                }
+                Text(name, Modifier.weight(1f).padding(start = 14.dp), fontWeight = FontWeight.SemiBold)
+                RadioButton(selected == name, onClick = { onSelect(name) })
+            }
+        }
+        Text("Launcher HP mungkin memerlukan beberapa detik untuk memperbarui ikon.", color = Color.LightGray, fontSize = 11.sp)
     }
 }
