@@ -145,7 +145,7 @@ private fun ZorflyApp(
     var currentArtist by remember { mutableStateOf("Your music, your mood") }
     var isPlaying by remember { mutableStateOf(false) }
     var lyricsText by remember { mutableStateOf("") }
-    var iconChoice by remember { mutableStateOf("Aurora") }
+    var iconChoice by remember { mutableStateOf("Default") }
     val context = LocalContext.current
 
     LaunchedEffect(controller) {
@@ -352,6 +352,8 @@ private fun LyricsScreen(lyrics: String, onLyricsChange: (String) -> Unit, posit
         }.sortedBy { it.timeMs }
     }
     val active = lines.indexOfLast { it.timeMs <= positionMs }.coerceAtLeast(0)
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    LaunchedEffect(active, lines.size) { if (lines.isNotEmpty()) listState.animateScrollToItem(active) }
     Column(Modifier.fillMaxSize().padding(bottom = 12.dp)) {
         Text("Lock Screen Lyrics", fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Text("Tempel lirik format .LRC agar baris aktif mengikuti posisi lagu.", color = Color.LightGray, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
@@ -363,7 +365,7 @@ private fun LyricsScreen(lyrics: String, onLyricsChange: (String) -> Unit, posit
                 Text("Masukkan lirik LRC untuk melihat sinkronisasi.", color = Color.LightGray)
             }
         } else {
-            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 90.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            LazyColumn(state = listState, modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 90.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 itemsIndexed(lines) { index, line ->
                     Text(line.text, fontSize = if (index == active) 25.sp else 19.sp,
                         fontWeight = if (index == active) FontWeight.Bold else FontWeight.Medium,
