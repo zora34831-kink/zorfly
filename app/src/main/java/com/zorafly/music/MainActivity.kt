@@ -157,9 +157,10 @@ private fun ZorflyApp(
     val bg = Color(0xFF0B0E0C)
     val panel = Color(0xFF151A16)
     val accent = Color(0xFFD8F36A)
-    var tab by remember { mutableStateOf("Library") }
-    var url by remember { mutableStateOf("") }
-    var streamTitle by remember { mutableStateOf("") }
+    var tab by remember { mutableStateOf("HOME") }
+    var kamuPage by remember { mutableStateOf("MENU") }
+    var playbackPosition by remember { mutableLongStateOf(0L) }
+    var playbackDuration by remember { mutableLongStateOf(0L) }
     var currentTitle by remember { mutableStateOf("Choose your sound") }
     var currentArtist by remember { mutableStateOf("Your music, your mood") }
     var isPlaying by remember { mutableStateOf(false) }
@@ -173,6 +174,8 @@ private fun ZorflyApp(
                 currentTitle = it.mediaMetadata.title?.toString() ?: currentTitle
                 currentArtist = it.mediaMetadata.artist?.toString() ?: currentArtist
                 isPlaying = it.isPlaying
+                playbackPosition = it.currentPosition.coerceAtLeast(0L)
+                playbackDuration = it.duration.takeIf { duration -> duration > 0L } ?: 0L
             }
             kotlinx.coroutines.delay(400)
         }
@@ -239,7 +242,54 @@ private fun ZorflyApp(
                 )
                 Spacer(Modifier.height(16.dp))
                 when (tab) {
-                    "Library" -> {
+                    "HOME" -> {
+                        Text("YOUR DAILY SOUND", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = accent, letterSpacing = 2.6.sp)
+                        Text("A little more\nfeeling in every beat.", fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.Black, letterSpacing = (-1.1).sp, modifier = Modifier.padding(top = 8.dp, bottom = 18.dp))
+                        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
+                            .background(Brush.linearGradient(listOf(Color(0xFF354526), Color(0xFF182217), Color(0xFF111711))))
+                            .border(1.dp, Color(0x55D8F36A), RoundedCornerShape(28.dp))
+                            .clickable { tab = "PLAYER" }.padding(20.dp)) {
+                            Column {
+                                Text("NOW IN YOUR SPACE", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                                Spacer(Modifier.height(18.dp))
+                                Icon(Icons.Default.GraphicEq, null, tint = accent, modifier = Modifier.size(38.dp))
+                                Spacer(Modifier.height(12.dp))
+                                Text(currentTitle, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text(currentArtist, color = Color(0xFFB7C0AE), fontSize = 12.sp, maxLines = 1)
+                                Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(if (isPlaying) "NOW PLAYING" else "READY WHEN YOU ARE", color = Color(0xFFB7C0AE), fontSize = 9.sp, letterSpacing = 1.4.sp)
+                                    Spacer(Modifier.weight(1f))
+                                    Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, null, tint = accent, modifier = Modifier.size(24.dp))
+                                }
+                            }
+                        }
+                        Text("FIND YOUR NEXT FAVORITE", color = Color(0xFF9BA58E), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp, modifier = Modifier.padding(top = 24.dp, bottom = 10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                            listOf("Lagu Indonesia" to Icons.Default.MusicNote, "Jelajahi musik" to Icons.Default.Explore).forEach { (label, icon) ->
+                                Row(Modifier.weight(1f).clip(RoundedCornerShape(17.dp)).background(Color(0xFF1B2417))
+                                    .border(1.dp, Color(0x332BFFFFFF), RoundedCornerShape(17.dp))
+                                    .clickable { tab = "CARI" }.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(icon, null, tint = accent, modifier = Modifier.size(18.dp))
+                                    Text(label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp))
+                                }
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth().padding(top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("YOUR LIBRARY", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                                Text("${tracks.size} lagu tersimpan di perangkat", color = Color(0xFFB6BDAE), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                            }
+                            Text("BUKA  →", color = Color(0xFFE4EBD9), fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { tab = "PUSTAKA" }.padding(10.dp))
+                        }
+                    }
+                    "CARI" -> {
+                        OnlineMusicScreen(onPlay = { track ->
+                            onPlayUrl(track.streamUrl, track.title, track.artwork)
+                            tab = "PLAYER"
+                        })
+                    }
+                    "PUSTAKA" -> {
                         Text("THE COLLECTION", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = accent, letterSpacing = 2.8.sp)
                         Text("Your sound.\nYour rules.", fontSize = 34.sp, lineHeight = 38.sp, fontWeight = FontWeight.Black, letterSpacing = (-1.4).sp, modifier = Modifier.padding(top = 7.dp))
                         Row(Modifier.fillMaxWidth().padding(top = 13.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -252,9 +302,9 @@ private fun ZorflyApp(
                             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Icon(Icons.Default.MusicNote, null, tint = accent, modifier = Modifier.size(52.dp))
-                                    Text("No music found yet", fontWeight = FontWeight.SemiBold)
-                                    Text("Scan your device to find audio files", color = Color.LightGray, fontSize = 12.sp)
-                                    Button(onClick = onScan, modifier = Modifier.padding(top = 12.dp)) { Text("Scan music") }
+                                    Text("Belum ada musik", fontWeight = FontWeight.SemiBold)
+                                    Text("Pindai perangkat untuk menemukan lagu.", color = Color.LightGray, fontSize = 12.sp)
+                                    Button(onClick = onScan, modifier = Modifier.padding(top = 12.dp)) { Text("Pindai musik") }
                                 }
                             }
                         } else {
@@ -263,7 +313,7 @@ private fun ZorflyApp(
                                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp))
                                         .background(if (index == 0) Color(0xFF1B2417) else Color(0x99151A16))
                                         .border(1.dp, if (index == 0) Color(0x55D8F36A) else Color(0x1AFFFFFF), RoundedCornerShape(15.dp))
-                                        .clickable { onPlay(track) }.padding(horizontal = 13.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        .clickable { onPlay(track); tab = "PLAYER" }.padding(horizontal = 13.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
                                         Text((index + 1).toString().padStart(2, '0'), color = if (index == 0) accent else Color(0xFF65705D), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                         Column(Modifier.weight(1f).padding(start = 14.dp)) {
                                             Text(track.title, maxLines = 1, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
@@ -275,58 +325,86 @@ private fun ZorflyApp(
                             }
                         }
                     }
-                    "Poster" -> {
-                        PosterMakerScreen(tracks = tracks, onBack = { tab = "Library" })
-                    }
-                    "Lyrics" -> {
-                        LyricsScreen(lyrics = lyricsText, onLyricsChange = { lyricsText = it; context.getSharedPreferences("zorfly_settings", 0).edit().putString("lyrics_lrc", it).apply() }, positionMs = controller?.currentPosition ?: 0L)
-                    }
-                    "Style" -> {
-                        IconStyleScreen(selected = iconChoice, onSelect = { choice ->
-                            iconChoice = choice
-                            context.getSharedPreferences("zorfly_settings", 0).edit().putString("launcher_icon", choice).apply()
-                            listOf(
-                                "Violet Pulse" to ".MainActivityVioletPulse",
-                                "Ocean Wave" to ".MainActivityOceanWave",
-                                "Sunset Beat" to ".MainActivitySunsetBeat",
-                                "Forest Groove" to ".MainActivityForestGroove",
-                                "Mono • Putih" to ".MainActivityMonoWhite",
-                                "Mono • Biru" to ".MainActivityMonoBlue",
-                                "Mono • Ungu" to ".MainActivityMonoPurple",
-                                "Mono • Merah" to ".MainActivityMonoRed",
-                                "Default" to ".MainActivityVioletPulse",
-                                "Aurora" to ".MainActivityOceanWave"
-                            ).forEach { (name, alias) ->
-                                val state = if (name == choice) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-                                runCatching {
-                                    context.packageManager.setComponentEnabledSetting(
-                                        ComponentName(context.packageName, context.packageName + alias),
-                                        state, PackageManager.DONT_KILL_APP
-                                    )
+                    "KAMU" -> {
+                        when (kamuPage) {
+                            "LYRICS" -> {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    IconButton(onClick = { kamuPage = "MENU" }) { Icon(Icons.Default.ArrowBack, "Kembali") }
+                                    Text("LYRICS STUDIO", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                }
+                                LyricsScreen(lyrics = lyricsText, onLyricsChange = { lyricsText = it; context.getSharedPreferences("zorfly_settings", 0).edit().putString("lyrics_lrc", it).apply() }, positionMs = playbackPosition)
+                            }
+                            "POSTER" -> {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    IconButton(onClick = { kamuPage = "MENU" }) { Icon(Icons.Default.ArrowBack, "Kembali") }
+                                    Text("POSTER LAB", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                }
+                                PosterMakerScreen(tracks = tracks, onBack = { kamuPage = "MENU" })
+                            }
+                            "STYLE" -> {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    IconButton(onClick = { kamuPage = "MENU" }) { Icon(Icons.Default.ArrowBack, "Kembali") }
+                                    Text("APP APPEARANCE", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                }
+                                IconStyleScreen(selected = iconChoice, onSelect = { choice ->
+                                    iconChoice = choice
+                                    context.getSharedPreferences("zorfly_settings", 0).edit().putString("launcher_icon", choice).apply()
+                                    listOf(
+                                        "Violet Pulse" to ".MainActivityVioletPulse", "Ocean Wave" to ".MainActivityOceanWave",
+                                        "Sunset Beat" to ".MainActivitySunsetBeat", "Forest Groove" to ".MainActivityForestGroove",
+                                        "Mono • Putih" to ".MainActivityMonoWhite", "Mono • Biru" to ".MainActivityMonoBlue",
+                                        "Mono • Ungu" to ".MainActivityMonoPurple", "Mono • Merah" to ".MainActivityMonoRed",
+                                        "Default" to ".MainActivityVioletPulse", "Aurora" to ".MainActivityOceanWave"
+                                    ).forEach { (name, alias) ->
+                                        val state = if (name == choice) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                                        runCatching { context.packageManager.setComponentEnabledSetting(ComponentName(context.packageName, context.packageName + alias), state, PackageManager.DONT_KILL_APP) }
+                                    }
+                                })
+                            }
+                            else -> {
+                                Text("YOUR SPACE", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.5.sp)
+                                Text("Make it yours.", fontSize = 32.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 6.dp, bottom = 18.dp))
+                                listOf(
+                                    Triple("Lirik sinkron", "Atur lirik LRC mengikuti waktu lagu", Icons.Default.Lyrics),
+                                    Triple("Poster musik", "Buat artwork dari koleksi lagu", Icons.Default.Image),
+                                    Triple("Tampilan aplikasi", "Ganti ikon ZORFLY", Icons.Default.Palette)
+                                ).forEachIndexed { index, item ->
+                                    Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(18.dp))
+                                        .background(Color(0xFF171F16)).border(1.dp, Color(0x223FFFFFFF), RoundedCornerShape(18.dp))
+                                        .clickable { kamuPage = listOf("LYRICS", "POSTER", "STYLE")[index] }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(item.third, null, tint = accent, modifier = Modifier.size(24.dp))
+                                        Column(Modifier.weight(1f).padding(start = 13.dp)) {
+                                            Text(item.first, fontWeight = FontWeight.SemiBold)
+                                            Text(item.second, color = Color(0xFF9BA58E), fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp))
+                                        }
+                                        Icon(Icons.Default.ChevronRight, null, tint = Color(0xFF9BA58E))
+                                    }
+                                }
+                                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF20291A)).clickable { onScan() }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.Refresh, null, tint = accent)
+                                    Text("Pindai ulang musik", modifier = Modifier.padding(start = 12.dp), fontWeight = FontWeight.SemiBold)
                                 }
                             }
-                        })
-                    }
-                    "Online" -> {
-                        OnlineMusicScreen(
-                            onPlay = { track ->
-                                onPlayUrl(track.streamUrl, track.title, track.artwork)
-                                tab = "Player"
-                            }
-                        )
+                        }
                     }
                     else -> {
-                        Text("Now playing", fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.height(22.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = { tab = "HOME" }) { Icon(Icons.Default.ArrowBack, "Kembali") }
+                            Text("NOW PLAYING", fontSize = 12.sp, color = accent, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                        }
+                        Spacer(Modifier.height(12.dp))
                         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                            Box(Modifier.fillMaxWidth().aspectRatio(1f).padding(10.dp).clip(RoundedCornerShape(34.dp)).background(Brush.linearGradient(listOf(Color(0xFF51466F), Color(0xFF1C3952), Color(0xFF20243B)))), contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.GraphicEq, null, tint = Color(0xFFD7CCFF), modifier = Modifier.size(112.dp))
+                            Box(Modifier.fillMaxWidth().aspectRatio(1f).padding(10.dp).clip(RoundedCornerShape(34.dp))
+                                .background(Brush.linearGradient(listOf(Color(0xFF354526), Color(0xFF182217), Color(0xFF111711)))),
+                                contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.GraphicEq, null, tint = accent, modifier = Modifier.size(112.dp))
                             }
                         }
                         Text(currentTitle, fontSize = 23.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         Text(currentArtist, color = Color.LightGray, modifier = Modifier.padding(top = 4.dp))
                         Spacer(Modifier.height(18.dp))
-                        Slider(value = if (controller != null && controller.duration > 0) (controller.currentPosition.toFloat() / controller.duration).coerceIn(0f, 1f) else 0f, onValueChange = { v -> controller?.seekTo((controller.duration * v).toLong()) })
+                        Slider(value = if (playbackDuration > 0) (playbackPosition.toFloat() / playbackDuration).coerceIn(0f, 1f) else 0f,
+                            onValueChange = { v -> val target = (playbackDuration * v).toLong(); playbackPosition = target; controller?.seekTo(target) })
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                             IconButton(onClick = { controller?.seekToPreviousMediaItem() }) { Icon(Icons.Default.SkipPrevious, null, modifier = Modifier.size(34.dp)) }
                             FilledIconButton(onClick = { if (isPlaying) controller?.pause() else controller?.play() }, modifier = Modifier.size(64.dp)) { Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, null, modifier = Modifier.size(34.dp)) }
