@@ -7,7 +7,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <application android:allowBackup="true" android:label="ZORFLY" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:usesCleartextTraffic="false">
         <activity android:name=".MainActivity" android:exported="false" />
-        <activity-alias android:name=".MainActivityDefault" android:targetActivity=".MainActivity" android:label="ZORFLY" android:icon="@drawable/ic_zorfly_default" android:enabled="true" android:exported="true">
+        <activity-alias android:name=".MainActivityDefault" android:targetActivity=".MainActivity" android:label="ZORFLY" android:icon="@drawable/ic_zorfly_default" android:enabled="false" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
         <activity-alias android:name=".MainActivityAurora" android:targetActivity=".MainActivity" android:label="ZORFLY" android:icon="@drawable/ic_zorfly_aurora" android:enabled="false" android:exported="true">
@@ -29,7 +29,7 @@
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
 
-        <activity-alias android:name=".MainActivityVioletPulse" android:targetActivity=".MainActivity" android:label="ZORFLY" android:icon="@drawable/ic_zorfly_violet" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".MainActivityVioletPulse" android:targetActivity=".MainActivity" android:label="ZORFLY" android:icon="@drawable/ic_zorfly_violet" android:enabled="true" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
         <activity-alias android:name=".MainActivityOceanWave" android:targetActivity=".MainActivity" android:label="ZORFLY" android:icon="@drawable/ic_zorfly_ocean" android:enabled="false" android:exported="true">
