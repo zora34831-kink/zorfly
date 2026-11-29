@@ -153,9 +153,10 @@ private fun ZorflyApp(
     onPlay: (Track) -> Unit,
     onPlayUrl: (String, String, String) -> Unit
 ) {
-    val bg = Color(0xFF080B12)
-    val panel = Color(0xFF171D2B)
-    val accent = Color(0xFFB9A7FF)
+    // Nocturnal Hi-Fi Atelier palette
+    val bg = Color(0xFF0B0E0C)
+    val panel = Color(0xFF151A16)
+    val accent = Color(0xFFD8F36A)
     var tab by remember { mutableStateOf("Library") }
     var url by remember { mutableStateOf("") }
     var streamTitle by remember { mutableStateOf("") }
@@ -201,13 +202,13 @@ private fun ZorflyApp(
     }
 
     MaterialTheme(colorScheme = darkColorScheme(
-        background = bg, surface = panel, primary = accent, onBackground = Color.White,
-        onSurface = Color.White, secondary = Color(0xFF8DDCFF)
+        background = bg, surface = panel, primary = accent, onBackground = Color(0xFFF2F4EA),
+        onSurface = Color(0xFFF2F4EA), secondary = Color(0xFFB5C7A0)
     )) {
         Scaffold(containerColor = bg, bottomBar = {
             ZorflyLiquidNavigation(selected = tab, onSelect = { tab = it }, accent = accent)
         }) { padding ->
-            Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF17172A), bg, bg))).padding(padding).padding(horizontal = 20.dp)) {
+            Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1B2116), bg, bg))).padding(padding).padding(horizontal = 20.dp)) {
                 Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     val logoRes = when (iconChoice) {
                         "Ocean Wave" -> R.drawable.ic_zorfly_ocean
@@ -219,12 +220,16 @@ private fun ZorflyApp(
                         "Mono • Merah" -> R.drawable.ic_zorfly_mono_red
                         else -> R.drawable.ic_zorfly_violet
                     }
-                    Image(painter = painterResource(logoRes), contentDescription = "Logo ZORFLY", modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)))
+                    Image(painter = painterResource(logoRes), contentDescription = "Logo ZORFLY", modifier = Modifier.size(43.dp).clip(RoundedCornerShape(13.dp)))
                     Column(Modifier.weight(1f).padding(start = 11.dp)) {
-                        Text("ZORFLY", fontSize = 26.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
-                        Text("MUSIC FOR EVERY MOMENT", fontSize = 9.sp, color = Color(0xFFAAA5C6), letterSpacing = 2.sp)
+                        Text("ZORFLY", fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = 3.5.sp)
+                        Text("SOUND, IN ITS OWN SPACE", fontSize = 8.sp, color = Color(0xFF9BA58E), letterSpacing = 1.8.sp)
                     }
-                    IconButton(onClick = onScan) { Icon(Icons.Default.Refresh, "Scan music", tint = accent) }
+                    IconButton(onClick = onScan) {
+                        Box(Modifier.size(38.dp).clip(CircleShape).background(Color(0xFF20291A)).border(1.dp, Color(0x44D8F36A), CircleShape), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.Refresh, "Scan music", tint = accent, modifier = Modifier.size(19.dp))
+                        }
+                    }
                 }
                 ZorflyDynamicIsland(
                     title = currentTitle, artist = currentArtist, isPlaying = isPlaying,
@@ -235,13 +240,14 @@ private fun ZorflyApp(
                 Spacer(Modifier.height(16.dp))
                 when (tab) {
                     "Library" -> {
-                        Text("Your library", fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                        Text("${tracks.size} tracks on this device", color = Color.LightGray, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            GlassTile("Songs", "${tracks.size}", Modifier.weight(1f))
-                            GlassTile("Offline", "Ready", Modifier.weight(1f))
+                        Text("THE COLLECTION", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = accent, letterSpacing = 2.8.sp)
+                        Text("Your sound.\nYour rules.", fontSize = 34.sp, lineHeight = 38.sp, fontWeight = FontWeight.Black, letterSpacing = (-1.4).sp, modifier = Modifier.padding(top = 7.dp))
+                        Row(Modifier.fillMaxWidth().padding(top = 13.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("${tracks.size} TRACKS", color = Color(0xFFB6BDAE), fontSize = 10.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.width(12.dp))
+                            Box(Modifier.weight(1f).height(1.dp).background(Color(0xFF394334)))
+                            Text(" ON DEVICE", color = Color(0xFF788270), fontSize = 9.sp, letterSpacing = 1.2.sp)
                         }
-                        Spacer(Modifier.height(18.dp))
                         if (tracks.isEmpty()) {
                             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -254,13 +260,16 @@ private fun ZorflyApp(
                         } else {
                             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
                                 itemsIndexed(tracks) { index, track ->
-                                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xAA1C2332)).clickable { onPlay(track) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF393452)), contentAlignment = Alignment.Center) { Text("${index + 1}", color = accent, fontWeight = FontWeight.Bold) }
-                                        Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                                            Text(track.title, maxLines = 1, fontWeight = FontWeight.SemiBold)
-                                            Text(track.artist, color = Color.LightGray, fontSize = 12.sp, maxLines = 1)
+                                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp))
+                                        .background(if (index == 0) Color(0xFF1B2417) else Color(0x99151A16))
+                                        .border(1.dp, if (index == 0) Color(0x55D8F36A) else Color(0x1AFFFFFF), RoundedCornerShape(15.dp))
+                                        .clickable { onPlay(track) }.padding(horizontal = 13.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Text((index + 1).toString().padStart(2, '0'), color = if (index == 0) accent else Color(0xFF65705D), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                                            Text(track.title, maxLines = 1, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                            Text(track.artist, color = Color(0xFF9AA394), fontSize = 11.sp, maxLines = 1, modifier = Modifier.padding(top = 3.dp))
                                         }
-                                        Icon(Icons.Default.PlayArrow, null, tint = accent)
+                                        Icon(Icons.Default.PlayArrow, null, tint = accent, modifier = Modifier.size(20.dp))
                                     }
                                 }
                             }
@@ -462,7 +471,8 @@ private fun ZorflyDynamicIsland(
         Modifier.fillMaxWidth()
             .animateContentSize()
             .clip(RoundedCornerShape(28.dp))
-            .background(Brush.horizontalGradient(listOf(Color(0xFF20212C), Color(0xFF090A0F), Color(0xFF24202F))))
+             .border(1.dp, Color(0x44D8F36A), RoundedCornerShape(28.dp))
+            .background(Brush.horizontalGradient(listOf(Color(0xFF26301D), Color(0xFF111711), Color(0xFF1D2518))))
             .clickable(onClick = onOpen)
             .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -627,9 +637,9 @@ private fun ZorflyLiquidNavigation(selected: String, onSelect: (String) -> Unit,
     Box(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
             .height(72.dp)
-            .shadow(18.dp, RoundedCornerShape(28.dp), ambientColor = Color(0x553E9BFF), spotColor = Color(0x553E9BFF))
+            .shadow(18.dp, RoundedCornerShape(28.dp), ambientColor = Color(0x55D8F36A), spotColor = Color(0x44D8F36A))
             .clip(RoundedCornerShape(28.dp))
-            .background(Brush.linearGradient(listOf(Color(0xE82C3044), Color(0xE8171D2C), Color(0xE8332947))))
+             .background(Brush.linearGradient(listOf(Color(0xF0252E1C), Color(0xF0131913), Color(0xF0262D1D))))
             .border(1.dp, Brush.linearGradient(listOf(Color(0x77FFFFFF), Color(0x22FFFFFF), Color(0x55A7C9FF))), RoundedCornerShape(28.dp))
             .onSizeChanged { widthPx = it.width }
             .pointerInput(widthPx, items) {
