@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Color as AColor
 import android.graphics.Paint
@@ -178,6 +179,16 @@ private object PosterRenderer {
         tracks.forEachIndexed { index, track ->
             val (x, y) = positions[index]
             val card = RectF(x, y, x + cardW, y + cardH)
+            if (blur > 0f) {
+                val halo = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = 0x66B9A7FF
+                    maskFilter = BlurMaskFilter(blur * 0.9f, BlurMaskFilter.Blur.NORMAL)
+                }
+                canvas.drawRoundRect(RectF(card.left - 18f, card.top - 18f, card.right + 18f, card.bottom + 18f), 46f, 46f, halo)
+            }
+            val cardSave = canvas.save()
+            val tilt = when (index % 3) { 0 -> -3.5f; 1 -> 3.5f; else -> 0f }
+            canvas.rotate(tilt, card.centerX(), card.centerY())
             val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = AColor.rgb(27, 31, 42)
                 setShadowLayer(32f * glow / 100f, 0f, 16f, AColor.argb(110, 235, 220, 255))
@@ -207,6 +218,7 @@ private object PosterRenderer {
             val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF8B91A0.toInt(); strokeWidth = 5f; strokeCap = Paint.Cap.ROUND }
             canvas.drawLine(inner.left + 5f, lineY, inner.right - 5f, lineY, linePaint)
             drawText(canvas, "◀      ▶      ▶", card.centerX(), card.bottom - 35f, 31f, AColor.WHITE, true)
+            canvas.restoreToCount(cardSave)
         }
         drawText(canvas, "ZORFLY", width/2f, height - 52f, 34f, 0xFFE3D8FF.toInt(), true)
         return bitmap
