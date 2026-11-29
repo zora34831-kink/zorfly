@@ -334,34 +334,24 @@ private fun ZorflyApp(
 
 @Composable
 private fun OnlineMusicScreen(onPlay: (OnlineTrack) -> Unit) {
-    val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences("zorfly_settings", 0) }
-    var apiBase by remember { mutableStateOf(prefs.getString("music_api_url", "https://zorfly.zora24jb.workers.dev") ?: "https://zorfly.zora24jb.workers.dev") }
-    var query by remember { mutableStateOf("") }
-    var results by remember { mutableStateOf<List<OnlineTrack>>(emptyList()) }
+    var query by remember { mutableStateOf("") }    var results by remember { mutableStateOf<List<OnlineTrack>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
 
     fun loadTrending() {
-        if (!apiBase.startsWith("https://")) {
-            error = "Masukkan URL Cloudflare Worker HTTPS terlebih dahulu."
-            return
-        }
         loading = true
         error = ""
         scope.launch {
-            try { results = MusicApi.trending(apiBase) }
+            try { results = MusicApi.trending() }
             catch (e: Exception) { error = e.message ?: "Gagal memuat trending." }
             finally { loading = false }
         }
     }
-    LaunchedEffect(apiBase) {
-        if (apiBase.startsWith("https://")) loadTrending()
-    }
+    LaunchedEffect(Unit) { loadTrending() }
     Column(Modifier.fillMaxSize()) {
         Text("Discover", fontSize = 27.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp)
-        Text("Musik pilihan dari katalog global dan chart terbaru.", color = Color.LightGray, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
+        Text("Katalog gratis Indonesia + global, tanpa server tambahan.", color = Color.LightGray, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
                 .background(Brush.linearGradient(listOf(Color(0x3328C7FA), Color(0x332B2450))))
@@ -371,7 +361,7 @@ private fun OnlineMusicScreen(onPlay: (OnlineTrack) -> Unit) {
             Icon(Icons.Default.CloudDone, null, tint = Color(0xFF8DDCFF), modifier = Modifier.size(20.dp))
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
                 Text("ZORFLY MUSIC", fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                Text("Free discovery API • Indonesia", fontSize = 10.sp, color = Color.LightGray)
+                Text("Audius + Apple Charts • koneksi langsung", fontSize = 10.sp, color = Color.LightGray)
             }
             Text("LIVE", color = Color(0xFF79E6B0), fontSize = 10.sp, fontWeight = FontWeight.Bold)
         }
@@ -384,12 +374,11 @@ private fun OnlineMusicScreen(onPlay: (OnlineTrack) -> Unit) {
         Row(Modifier.fillMaxWidth().padding(top = 9.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = {
-                    if (!apiBase.startsWith("https://")) { error = "Isi URL API HTTPS terlebih dahulu." }
-                    else if (query.trim().length < 2) { error = "Masukkan minimal 2 karakter." }
+                    if (query.trim().length < 2) { error = "Masukkan minimal 2 karakter." }
                     else {
                         loading = true; error = ""
                         scope.launch {
-                            try { results = MusicApi.search(apiBase, query.trim()) }
+                            try { results = MusicApi.search(query.trim()) }
                             catch (e: Exception) { error = e.message ?: "Pencarian gagal." }
                             finally { loading = false }
                         }
